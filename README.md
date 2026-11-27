@@ -1,7 +1,15 @@
 # TSADmetrics - Time Series Anomaly Detection Metrics
 
+[![PyPI version](https://badge.fury.io/py/tsadmetrics.svg)](https://pypi.org/project/tsadmetrics/)
+[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue?logo=python&logoColor=white)](https://github.com/kdis-lab/TSADMetrics/blob/main/pyproject.toml)
+[![Documentation](https://readthedocs.org/projects/tsadmetrics/badge/?version=latest)](https://tsadmetrics.readthedocs.io/en/latest/)
+[![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue)](https://github.com/kdis-lab/TSADMetrics/blob/main/LICENSE)
+[![DOI](https://img.shields.io/badge/DOI-10.1016%2Fj.neucom.2026.134154-blue)](https://doi.org/10.1016/j.neucom.2026.134154)
+
 **TSADmetrics** is a Python library for evaluating anomaly detection algorithms in time series data.  
 It provides a comprehensive set of metrics specifically designed to handle the temporal nature of anomalies. These metrics are organized into a taxonomy according to the temporal characteristics they evaluate, including point-wise performance, event coverage, temporal alignment, detection delay, and tolerance to temporal shifts. A detailed description is available in the [Metric taxonomy](https://tsadmetrics.readthedocs.io/en/latest/taxonomy.html) section of the online documentation.
+
+This is the official source repository for the [TSADmetrics Python package](https://pypi.org/project/tsadmetrics/) described in our [*Neurocomputing* paper](https://doi.org/10.1016/j.neucom.2026.134154).
 
 ---
 
@@ -9,13 +17,13 @@ It provides a comprehensive set of metrics specifically designed to handle the t
 
 - **Metric Taxonomy**: Metrics are categorized into types based on how they handle temporal context:
 
-  - **SPM Metrics**: Evaluate predictions at each point independently, ignoring temporal continuity.
-  - **TEM Metrics**: Consider temporal context, analyzing when and how anomalies occur.
-    - **TPDM**: Partial detection within a real anomaly event counts as correct.
-    - **PTDM**: Requires detection to cover a significant fraction of the real anomaly.
-    - **TMEM**: Measures alignment of real vs predicted anomaly events.
-    - **DPM**: Penalizes late detections.
-    - **TSTM**: Allows temporal tolerance for early or late detections.
+  - **Single-Point-based Metrics (SPM)**: Evaluate predictions at each point independently, ignoring temporal continuity.
+  - **Temporal Evaluation Metrics (TEM)**: Consider temporal context, analyzing when and how anomalies occur.
+    - **Tolerant Partial Detection Metrics (TPDM)**: Partial detection within a real anomaly event counts as correct.
+    - **Precise Temporal Detection Metrics (PTDM)**: Requires detection to cover a significant fraction of the real anomaly.
+    - **Temporal Matching Evaluation Metrics (TMEM)**: Measures alignment of real vs predicted anomaly events.
+    - **Delay-Penalized Metrics (DPM)**: Penalizes late detections.
+    - **Temporal Shift-Tolerant Metrics (TSTM)**: Allows temporal tolerance for early or late detections.
 
 - **Direct Metric Usage**: Instantiate any metric class and call `compute()` for individual evaluation.
 
@@ -34,10 +42,16 @@ The project can be download in this repository. Detailed information about getti
 
 ## Installation
 
-Install TSADmetrics via pip:
+TSADmetrics is available on PyPI. If you manage your project with `uv`, add it as a dependency:
 
 ```bash
-pip install tsadmetrics
+uv add tsadmetrics
+```
+
+Alternatively, install it with `pip` in your Python environment:
+
+```bash
+python -m pip install tsadmetrics
 ```
 
 ## Tutorials and documentation
