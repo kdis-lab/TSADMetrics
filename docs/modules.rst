@@ -21,6 +21,13 @@ Evaluation
    :undoc-members:
    :show-inheritance:
 
+Batch Evaluation
+================
+.. automodule:: tsadmetrics.batch.evaluator
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 Metrics
 =======
 

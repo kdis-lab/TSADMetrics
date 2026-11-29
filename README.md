@@ -27,7 +27,9 @@ This is the official source repository for the [TSADmetrics Python package](http
 
 - **Direct Metric Usage**: Instantiate any metric class and call `compute()` for individual evaluation.
 
-- **Batch Evaluation**: Use `Runner` to evaluate multiple datasets and metrics at once, with support for both direct data and CSV/JSON input.
+- **Multi-Dataset Evaluation**: Use `Runner` to evaluate multiple datasets and metrics at once, with support for both direct data and CSV/JSON input.
+
+- **Vectorized Batch Evaluation**: Use `BatchEvaluator` to evaluate many predictions and explicit configurations for one metric without changing `compute()`.
 
 - **Flexible Configuration**: Load metrics from YAML configuration files or global evaluation config files.
 

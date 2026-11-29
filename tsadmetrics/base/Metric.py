@@ -1,3 +1,10 @@
+"""Base metric contract and shared configuration handling."""
+
+# Module names are part of the established public import path.
+# pylint: disable=invalid-name
+
+# Batch methods import the evaluator lazily to keep the scalar module independent.
+# pylint: disable=import-outside-toplevel,cyclic-import
 import yaml
 import numpy as np
 
@@ -24,7 +31,7 @@ class Metric:
         config_file (str, optional):
             Path to a YAML configuration file. Parameters defined in the file under
             the metric's name will be loaded automatically.
-        \*\*params:
+        ``**params``:
             Additional parameters passed directly to the metric. These override
             those loaded from the configuration file.
 
@@ -37,13 +44,17 @@ class Metric:
             If a parameter does not match its expected type as defined in the schema.
     """
 
+    name: str
+    binary_prediction: bool
+
     def __init__(self, name=None, config_file=None, **params):
         self.name = name or self.__class__.__name__.lower()
 
         # Ensure subclasses define binary_prediction
         if not hasattr(self.__class__, "binary_prediction"):
             raise ValueError(
-                f"Subclass {self.__class__.__name__} must define class attribute 'binary_prediction' (True/False)."
+                f"Subclass {self.__class__.__name__} must define class attribute "
+                "'binary_prediction' (True/False)."
             )
         if not isinstance(self.__class__.binary_prediction, bool):
             raise TypeError(
@@ -64,7 +75,7 @@ class Metric:
             config_file (str, optional):
                 Path to the configuration file. If provided, it will load parameters
                 under the section with the metric's name.
-            \*\*params:
+            ``**params``:
                 Parameters passed directly to the metric instance.
 
         Raises:
@@ -75,12 +86,14 @@ class Metric:
         """
         if config_file:
             try:
-                with open(config_file, 'r') as f:
+                with open(config_file, 'r', encoding='utf-8') as f:
                     config = yaml.safe_load(f)
                     file_params = config.get(self.name.lower(), {})
                     self.params.update(file_params)
-            except FileNotFoundError:
-                raise ValueError(f"Configuration file '{config_file}' not found.")
+            except FileNotFoundError as error:
+                raise ValueError(
+                    f"Configuration file '{config_file}' not found."
+                ) from error
 
         self.params.update(params)
 
@@ -96,10 +109,17 @@ class Metric:
                 expected_type = rules['type']
                 if expected_type is float:
                     if not isinstance(self.params[key], (float, int)):
-                        raise TypeError(f"Parameter '{key}' must be of type float, got {type(self.params[key]).__name__} instead.")
+                        raise TypeError(
+                            f"Parameter '{key}' must be of type float, got "
+                            f"{type(self.params[key]).__name__} instead."
+                        )
                 else:
                     if not isinstance(self.params[key], expected_type):
-                        raise TypeError(f"Parameter '{key}' must be of type {expected_type.__name__}, got {type(self.params[key]).__name__} instead.")
+                        raise TypeError(
+                            f"Parameter '{key}' must be of type "
+                            f"{expected_type.__name__}, got "
+                            f"{type(self.params[key]).__name__} instead."
+                        )
 
     def _validate_inputs(self, y_true, y_pred):
         """
@@ -133,7 +153,7 @@ class Metric:
                 raise ValueError("y_pred must contain only 0 or 1 (binary_prediction=True).")
 
         return y_true, y_pred
-    
+
     def _compute(self, y_true, y_pred):
         """
         Compute the value of the metric (core implementation).
@@ -182,3 +202,63 @@ class Metric:
         y_true, y_pred = self._validate_inputs(y_true, y_pred)
         return self._compute(y_true, y_pred)
 
+    def compute_batch(self, y_true, y_preds):
+        """
+        Compute the metric for one configuration and many predictions.
+
+        This method delegates to the vectorized batch evaluator. Metrics with an
+        optimized batch kernel use it automatically; the remaining metrics use
+        scalar ``compute`` calls as a fallback.
+
+        Parameters:
+            y_true (array-like):
+                Ground truth binary labels with shape ``(n_timesteps,)``.
+            y_preds (array-like):
+                Predictions with shape ``(n_predictions, n_timesteps)`` or
+                ``(n_timesteps,)`` for a single prediction.
+
+        Returns:
+            np.ndarray:
+                Scores with shape ``(n_predictions,)``.
+        """
+        from ..batch.evaluator import BatchEvaluator
+
+        metric_name = getattr(self.__class__, "name", self.name)
+        result = BatchEvaluator(
+            metric_name=metric_name,
+            y_true=y_true,
+            y_preds=y_preds,
+            configs=[self.params],
+        ).compute()
+        return result.values[:, 0]
+
+    @classmethod
+    def compute_batch_configs(cls, y_true, y_preds, configs):
+        """
+        Compute the metric for many predictions and explicit configurations.
+
+        Each element of ``configs`` is one complete configuration. No Cartesian
+        product is generated implicitly.
+
+        Parameters:
+            y_true (array-like):
+                Ground truth binary labels with shape ``(n_timesteps,)``.
+            y_preds (array-like):
+                Predictions with shape ``(n_predictions, n_timesteps)`` or
+                ``(n_timesteps,)`` for a single prediction.
+            configs (Sequence[Mapping]):
+                Explicit metric configurations.
+
+        Returns:
+            np.ndarray:
+                Score matrix with shape ``(n_predictions, n_configs)``.
+        """
+        from ..batch.evaluator import BatchEvaluator
+
+        result = BatchEvaluator(
+            metric_name=getattr(cls, "name"),
+            y_true=y_true,
+            y_preds=y_preds,
+            configs=configs,
+        ).compute()
+        return result.values

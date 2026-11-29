@@ -23,6 +23,7 @@ Documentation Contents
    taxonomy
    data_and_predictions
    usage
+   batch_evaluation
 
 .. toctree::
    :maxdepth: 2

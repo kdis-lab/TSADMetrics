@@ -1,4 +1,12 @@
+"""Metric registry and configuration loading."""
+
+# Module names are part of the established public import path.
+# pylint: disable=invalid-name
+
 from typing import Type
+
+# Every metric module is imported so its subclasses can be auto-registered.
+# pylint: disable=wildcard-import,unused-wildcard-import
 import yaml
 from ..base.Metric import Metric
 from .spm import *
@@ -41,13 +49,31 @@ class Registry:
         cls._registry[name] = metric_cls
 
     @classmethod
+    def get_metric_class(cls, name: str) -> Type[Metric]:
+        """
+        Retrieve a registered metric class by name.
+
+        Args:
+            name (str): Name of the metric class to retrieve.
+
+        Returns:
+            Type[Metric]: The registered metric class.
+
+        Raises:
+            ValueError: If the metric name is not registered.
+        """
+        if name not in cls._registry:
+            raise ValueError(f"Metric '{name}' is not registered.")
+        return cls._registry[name]
+
+    @classmethod
     def get_metric(cls, name: str, **params) -> Metric:
         """
         Retrieve and instantiate a registered metric by name.
 
         Args:
             name (str): Name of the metric to retrieve.
-            \*\*params: Parameters to initialize the metric instance.
+            ``**params``: Parameters to initialize the metric instance.
 
         Returns:
             Metric: An instance of the requested metric.
@@ -55,9 +81,7 @@ class Registry:
         Raises:
             ValueError: If the metric name is not registered.
         """
-        if name not in cls._registry:
-            raise ValueError(f"Metric '{name}' is not registered.")
-        return cls._registry[name](**params)
+        return cls.get_metric_class(name)(**params)
 
     @classmethod
     def available_metrics(cls):
@@ -68,7 +92,7 @@ class Registry:
             list[str]: A list of registered metric names.
         """
         return list(cls._registry.keys())
-    
+
     @classmethod
     def load_metrics_info_from_file(cls, filepath: str):
         """
@@ -84,7 +108,7 @@ class Registry:
         Raises:
             ValueError: If the YAML file contains invalid entries or unsupported format.
         """
-        with open(filepath, "r") as f:
+        with open(filepath, "r", encoding="utf-8") as f:
             config = yaml.safe_load(f)
 
         metrics_info = []
@@ -124,7 +148,7 @@ class Registry:
         metrics_info = cls.load_metrics_info_from_file(filepath)
         metrics = []
         for name, params in metrics_info:
-            metric = cls.get_metric(name, **params)
+            cls.get_metric(name, **params)
             metrics.append((name, params))
         return metrics
 
