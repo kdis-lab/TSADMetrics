@@ -1,6 +1,6 @@
 [project]
 name = "tsadmetrics"
-version = "1.0.17"
+version = "1.0.18"
 description = "Python library for evaluating time-series anomaly detection methods"
 license = { file = "LICENSE" }
 readme = "README.md"
