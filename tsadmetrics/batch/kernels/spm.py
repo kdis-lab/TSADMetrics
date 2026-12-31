@@ -71,11 +71,11 @@ class DiceCoefficientBatch(BatchKernel):
             values[:, :] = 0.0
             return values
 
-        true_total = float(np.sum(truth))
+        true_total = np.count_nonzero(truth)
         for row, prediction in enumerate(y_preds):
             predicted = np.asarray(prediction)
-            true_positive = float(np.dot(truth, predicted))
-            predicted_total = float(np.sum(predicted))
+            true_positive = np.count_nonzero(np.logical_and(truth, predicted))
+            predicted_total = np.count_nonzero(predicted)
             denominator = true_total + predicted_total
             if denominator == 0.0:
                 values[row, :] = 1.0
@@ -100,7 +100,7 @@ class PrecisionAtKBatch(BatchKernel):
         if values.size == 0:
             return values
 
-        truth = np.asarray(y_true)
+        truth = np.asarray(y_true, dtype=np.bool_)
         k = int(np.count_nonzero(truth))
         if k <= 0:
             raise AssertionError(
@@ -118,10 +118,9 @@ class PrecisionAtKBatch(BatchKernel):
                 f"Number of predicted positives ({count}) should be >= k ({k})."
             )
 
-        hits = np.asarray(
-            [np.dot(selected[row], truth) for row in range(selected.shape[0])],
-            dtype=float,
-        )
+        # Reuse the selection mask now that the denominators are known.
+        np.logical_and(selected, truth, out=selected)
+        hits = np.count_nonzero(selected, axis=1)
         scores = hits / selected_counts.astype(float)
         values[:, :] = scores[:, None]
         return values
