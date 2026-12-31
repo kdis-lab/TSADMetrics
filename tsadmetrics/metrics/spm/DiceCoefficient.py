@@ -66,9 +66,9 @@ class DiceCoefficient(Metric):
         if y_true.size == 0:
             return 0.0
 
-        tp = float(np.dot(y_true, y_pred))
-        true_positive_total = float(np.sum(y_true))
-        pred_positive_total = float(np.sum(y_pred))
+        tp = np.count_nonzero(np.logical_and(y_true, y_pred))
+        true_positive_total = np.count_nonzero(y_true)
+        pred_positive_total = np.count_nonzero(y_pred)
         denom = true_positive_total + pred_positive_total
 
         if denom == 0:

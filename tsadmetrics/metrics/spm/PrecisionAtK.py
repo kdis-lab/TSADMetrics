@@ -72,4 +72,5 @@ class PrecisionAtK(Metric):
         assert pred_count >= k, (
             f"Number of predicted positives ({pred_count}) should be >= k ({k})."
         )
-        return float(np.dot(pred, y_true) / pred_count)
+        hits = np.count_nonzero(np.logical_and(pred, y_true))
+        return float(hits / pred_count)

@@ -268,6 +268,24 @@ class TestBatchKernels(unittest.TestCase):
                     equal_nan=True,
                 )
 
+    def test_pointwise_hits_are_independent_of_label_dtype(self):
+        for dtype in (np.bool_, np.int8, np.uint8, object):
+            truth = np.zeros(400, dtype=dtype)
+            truth[:300] = 1
+            predictions = np.zeros((2, 400), dtype=dtype)
+            predictions[0] = truth
+            predictions[1, 50:] = 1
+            # The second prediction has 250 hits. All 350 tied scores qualify.
+            for name, inputs, expected in (
+                ("dicec", predictions, [[1.0], [2 * 250 / (300 + 350)]]),
+                ("pak", predictions.astype(float), [[1.0], [250 / 350]]),
+            ):
+                with self.subTest(dtype=dtype, metric=name):
+                    scalar = _scalar_values(name, truth, inputs, [{}])
+                    batch = BatchEvaluator(name, truth, inputs, [{}]).compute().values
+                    np.testing.assert_allclose(scalar, expected, rtol=0, atol=1e-12)
+                    np.testing.assert_allclose(batch, expected, rtol=0, atol=1e-12)
+
     def test_dice_uint8_dot_matches_scalar(self):
         truth = np.zeros(1000, dtype=np.uint8)
         truth[:300] = 1
